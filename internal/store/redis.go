@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -51,10 +50,10 @@ redis.call('HMSET', key, 'tokens', tokens, 'last_refill', last_refill)
 return {allowed, tokens}
 `
 
+var lua = redis.NewScript(luaScript)
+
 type RedisStore struct {
 	client *redis.Client
-	once   sync.Once
-	sha    string
 }
 
 func NewRedisStore(addr string) *RedisStore {
@@ -69,15 +68,13 @@ func (r *RedisStore) Ping(ctx context.Context) error {
 
 // Take executes the Lua script in Redis to consume a token.
 func (r *RedisStore) Take(ctx context.Context, ip string, capacity int, refillRate int, refillInterval time.Duration) (Result, error) {
-	// sync.Once ensures the Lua script is loaded into Redis only once.
-	// Redis returns a SHA1 hash which is cached for future EvalSha calls.
-	r.once.Do(func() {
-		r.sha, _ = r.client.ScriptLoad(ctx, luaScript).Result()
-	})
-
-	// EvalSha executes the cached Lua script using its SHA hash
-	// instead of sending the entire script every request.
-	res, err := r.client.EvalSha(ctx, r.sha, []string{ip}, capacity, refillRate, refillInterval.Milliseconds(), time.Now().UnixMilli()).Int64Slice()
+	// Run optimistically uses EVALSHA to run the script. If script does not exist it is retried using EVAL.
+	res, err := lua.Run(ctx, r.client, []string{ip},
+		capacity,
+		refillRate,
+		refillInterval.Milliseconds(),
+		time.Now().UnixMilli(),
+	).Int64Slice()
 	if err != nil {
 		return Result{Allowed: false}, err
 	}
