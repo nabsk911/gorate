@@ -17,7 +17,7 @@ func RateLimit(b *bucket.Bucket) func(http.Handler) http.Handler {
 			// Check if the request is allowed for the given IP.
 			result, err := b.Allow(r.Context(), ip)
 			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				http.Error(w, err.Error(), http.StatusServiceUnavailable)
 				return
 			}
 
