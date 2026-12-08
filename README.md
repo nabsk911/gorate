@@ -11,17 +11,18 @@
 
 ## Architecture
 
-The project is organized into several internal packages:
+The project is organized into several packages:
 
 - **`internal/bucket`**: Core logic for the token bucket.
 - **`internal/store`**: Storage abstractions and the Redis implementation.
 - **`internal/middleware`**: HTTP middleware for rate limiting by client IP.
 - **`cmd/server`**: Example server implementation.
+- **`docker-compose.yml`**: Local Redis instance for development.
 
 ## Prerequisites
 
-- [Go](https://golang.org/doc/install) 1.21 or later.
-- [Redis](https://redis.io/docs/getting-started/) instance running locally or accessible via network.
+- [Go](https://golang.org/doc/install) 1.26 or later.
+- [Docker](https://docs.docker.com/get-docker/) with Compose (recommended for running Redis), or a [Redis](https://redis.io/docs/getting-started/) instance running locally or accessible via network.
 
 ## Getting Started
 
@@ -32,18 +33,28 @@ git clone https://github.com/nabsk911/gorate.git
 cd gorate
 ```
 
-### 2. Install dependencies
+### 2. Start Redis
+
+The included `docker-compose.yml` runs Redis on `localhost:6379`:
+
+```bash
+docker compose up -d redis
+```
+
+This starts `redis:7-alpine` as the `gorate-redis` container with a healthcheck and `restart: unless-stopped`. Stop it with `docker compose down` when you're done.
+
+If you already have Redis running locally on `localhost:6379`, you can skip this step.
+
+### 3. Install dependencies
 
 ```bash
 go mod download
 ```
 
-### 3. Run the server
-
-Ensure Redis is running on `localhost:6379`, then start the server:
+### 4. Run the server
 
 ```bash
-go run cmd/server/main.go
+go run ./cmd/server
 ```
 
 The server will start listening on `:8080`.
