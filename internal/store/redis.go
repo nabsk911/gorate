@@ -54,11 +54,13 @@ var lua = redis.NewScript(luaScript)
 
 type RedisStore struct {
 	client *redis.Client
+	now    func() time.Time
 }
 
 func NewRedisStore(addr string) *RedisStore {
 	return &RedisStore{
 		client: redis.NewClient(&redis.Options{Addr: addr}),
+		now:    time.Now,
 	}
 }
 
@@ -73,7 +75,7 @@ func (r *RedisStore) Take(ctx context.Context, ip string, capacity int, refillRa
 		capacity,
 		refillRate,
 		refillInterval.Milliseconds(),
-		time.Now().UnixMilli(),
+		r.now().UnixMilli(),
 	).Int64Slice()
 	if err != nil {
 		return Result{Allowed: false}, err
