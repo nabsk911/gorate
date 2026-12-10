@@ -41,7 +41,7 @@ The included `docker-compose.yml` runs Redis on `localhost:6379`:
 docker compose up -d redis
 ```
 
-This starts `redis:7-alpine` as the `gorate-redis` container with a healthcheck and `restart: unless-stopped`. Stop it with `docker compose down` when you're done.
+This starts `redis:8.12-alpine` as the `gorate-redis` container with a healthcheck and `restart: unless-stopped`. Stop it with `docker compose down` when you're done.
 
 If you already have Redis running locally on `localhost:6379`, you can skip this step.
 
